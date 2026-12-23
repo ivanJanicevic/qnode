@@ -1,0 +1,28 @@
+[project]
+name = "expense-pipeline"
+version = "0.1.0"
+description = "AI pipeline that categorises expense documents and decides APPROVED / REJECTED / MANUAL_REVIEW"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "google-genai>=3.11",
+    "httpx2>=2.18",  # HTTP client used by google-genai; imported for its network error types
+    "pydantic>=2.7",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+expense-pipeline = "expense_pipeline.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/expense_pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
