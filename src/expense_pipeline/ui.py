@@ -43,6 +43,15 @@ def load_rows(claims_path: Path, results_path: Path) -> list[dict]:
     return rows
 
 
+def document_path(documents: Path, name: str) -> Path | None:
+    """The PDF to serve for a requested name, or None. Only a bare *.pdf file name inside `documents` is allowed,
+    so a request cannot read anything else (e.g. `../.env`)."""
+    if name != Path(name).name or not name.lower().endswith(".pdf"):
+        return None
+    file = documents / name
+    return file if file.is_file() else None
+
+
 class Handler(BaseHTTPRequestHandler):
     def __init__(self, *args, page: bytes, documents: Path, **kwargs):
         self.page, self.documents = page, documents
@@ -53,10 +62,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             return self.send(self.page, "text/html; charset=utf-8")
         if path.startswith("/documents/"):
-            # Only a bare *.pdf file name inside the documents folder is served.
-            name = path.removeprefix("/documents/")
-            file = self.documents / name
-            if name == Path(name).name and name.endswith(".pdf") and file.is_file():
+            file = document_path(self.documents, path.removeprefix("/documents/"))
+            if file:
                 return self.send(file.read_bytes(), "application/pdf")
         self.send_error(HTTPStatus.NOT_FOUND)
 
