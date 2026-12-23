@@ -1,1 +1,198 @@
-# NQode Technical Task
+# nQode Technical Task: AI pipeline for expense processing
+
+A command-line pipeline that reads Example Ltd's expense claims and their PDF documents. For each claim it
+decides the **category**, the **amount in EUR** and a **decision** (`APPROVED`, `REJECTED` or `MANUAL_REVIEW`),
+with a short explanation a person can act on. Results are written to `results.csv`.
+
+## Quick start
+
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs the right Python
+version (3.12+) automatically.
+
+```bash
+# 1. Install dependencies
+uv sync
+
+# 2. Set the API key (free: https://aistudio.google.com/api-keys, use a new project so earlier usage
+#    does not count against the daily limit)
+cp .env.example .env          # then put your key in .env: GEMINI_API_KEY=...
+
+# 3. Run the pipeline: reads data/claims.csv + data/documents/, writes results.csv (~4 minutes)
+uv run expense-pipeline
+
+# 4. Optional: compare results.csv with the hand-labelled expected decisions, and run the unit tests
+uv run expense-eval
+uv run pytest
+```
+
+Instead of `.env` you can export the key in the shell: `export GEMINI_API_KEY=...` (macOS/Linux) or
+`$env:GEMINI_API_KEY="..."` (Windows PowerShell). `.env` is git-ignored; the key never goes into the repository.
+
+Useful options (`uv run expense-pipeline --help`):
+
+| Option | Default | Purpose |
+|---|---|---|
+| `--claims`, `--documents`, `--policy`, `--output` | `data/claims.csv`, `data/documents`, `policy.toml`, `results.csv` | Input and output paths |
+| `--model` | `gemini-flash-lite-latest` (or `GEMINI_MODEL` env var) | Gemini model |
+| `--rpm` | `12` | Max requests per minute (free tier allows ~15; 12 leaves headroom) |
+| `--max-attempts` | `6` | Attempts per document on temporary errors |
+| `--no-cache` | off | Ignore cached model answers in `.cache/` and call the model again |
+
+Without uv: `python -m venv .venv`, activate it, `pip install -e .`, then run `expense-pipeline`.
+
+## AI model and why
+
+**Google Gemini, `gemini-flash-lite-latest`**, through the official `google-genai` SDK.
+
+- **Fits the free tier.** 40 documents need 40 requests. Flash-Lite allows about 15 per minute and 500 per day.
+  Flash allows only about 20 per day, which is not enough for one run plus retries.
+- **Reads PDFs natively.** The PDF is sent as-is, so layout and tables are understood and scanned documents
+  would work too. There is no separate OCR or text-extraction step to maintain.
+- **Structured output.** The response is forced into a JSON schema (`models.Extraction`), so the answer is
+  always machine-readable and is validated with pydantic.
+- **A small model is enough** because it only has to read and classify. All decisions are made by code (below).
+
+## How the pipeline arrives at its results
+
+```
+data/claims.csv ─┐
+                 ├─► 1. Extract (AI) ──► 2. Find duplicates ──► 3. Apply policy (code) ──► results.csv
+data/documents/ ─┘     Gemini reads PDF      file hash and          rules.py, limits
+policy.toml ───────►   + claim text          issuer/number/         from policy.toml
+                       → JSON facts          date/total
+```
+
+**1. Extract facts with the AI model** (`llm.py`). For each claim, the PDF and the claim fields (description,
+claimed amount) are sent to Gemini with the expense policy as context. The model returns facts only, never a
+decision:
+
+- document type (receipt, invoice, ticket, credit note), vendor, document number, date, currency, total;
+- every line item with its amount, its own category, and whether it is **alcohol** or **personal**;
+- number of hotel nights; public transport vs taxi; whether it is a client meal and the client's name;
+- a judgement of the **business purpose** (`clear` / `unclear` / `personal`) with a one-sentence note citing the
+  document, e.g. a "headset" claim whose receipt shows a game controller and a video game.
+
+**2. Find duplicates** (`pipeline.py`). The same document can be submitted twice as two different files, so
+duplicates are found by content: same vendor, document number, date and total. Identical files count too.
+In this data set claims 8/23 and 21/25 are such pairs.
+
+**3. Apply the policy in code** (`rules.py`). The category is the line-item category with the largest total.
+The amount is the document total. Then the rules run, with limits read from `policy.toml`:
+
+| Check | Decision |
+|---|---|
+| Credit note / negative amount (rule 10) | MANUAL_REVIEW |
+| Same document in another claim (rule 9) | MANUAL_REVIEW (all copies, each naming the others) |
+| Alcohol on the document (rule 5) | REJECTED |
+| Personal items or personal purpose (rule 6) | REJECTED |
+| Meal over 30 EUR, or client meal over 80 EUR (rule 1) | REJECTED |
+| Room rate over 120 EUR per night (rule 3) | REJECTED |
+| Claimed amount differs from the document (rule 8) | MANUAL_REVIEW |
+| Line items do not add up to the total (guard against a misread document) | MANUAL_REVIEW |
+| Business purpose unclear, incl. a taxi that does not look like business (rules 2, 7) | MANUAL_REVIEW |
+| Equipment / software / services over 200 EUR (rule 4) | MANUAL_REVIEW |
+| Client meal over 30 EUR without the client's name, hotel bill without nights | MANUAL_REVIEW |
+| Non-EUR document | MANUAL_REVIEW |
+| Everything else | APPROVED |
+
+Rules 9 and 10 are checked first and always send the claim to a person. After that, a rule violation
+(REJECTED) outweighs an open question (MANUAL_REVIEW). The reasoning is the first, most important finding,
+written from a template so it is consistent. MANUAL_REVIEW reasoning always says what the reviewer should
+check.
+
+**Why the AI does not make the decision.** The model reads messy documents and judges intent, which code
+cannot do well. The policy, on the other hand, is a set of exact thresholds, which a model applies
+unreliably (for example 200.00 vs 200.01). Splitting the two makes every decision explainable, repeatable
+and unit-tested. It also limits prompt injection: text inside a PDF cannot make the pipeline approve
+anything, because the model never outputs a decision.
+
+### Interpretations of the policy
+
+The policy leaves some cases open. These are the choices made:
+
+- **REJECTED vs MANUAL_REVIEW.** A broken rule (alcohol, personal, over a meal or nightly limit) is REJECTED.
+  Missing or inconsistent information that a person can clear up (vague purpose, amount mismatch, missing
+  client name) is MANUAL_REVIEW.
+- **Duplicates:** all claims with the same document go to MANUAL_REVIEW, because the pipeline cannot know
+  which one is legitimate.
+- **Alcohol rejects the whole claim.** There is no partial approval in the output format.
+- **Accommodation limit is per night of the room only.** Other items on a hotel bill (dinner, parking) do not
+  count toward it (claim 17: 140 EUR bill, 110 EUR room → approved).
+- **Rooms, venues and coworking passes are `services`, not `accommodation`.** Accommodation means overnight
+  stays (claims 5, 31, 36).
+- **`amount_eur` is the amount on the document**, not the claimed amount (claim 13 shows 10.00, claimed 30.00).
+
+## Rate limits and error handling
+
+- **Rate limit:** requests are spaced evenly to stay under `--rpm` (default 12/min). Retries go through the
+  same limiter, so they cannot push the pipeline over the limit.
+- **Temporary errors** (429, 500, 502, 503, 504, timeouts, network errors, malformed JSON) are retried up to
+  `--max-attempts` times with exponential backoff and jitter. For 429 the wait suggested by the API
+  (`retryDelay`) is used when present.
+- **Daily quota used up:** detected from the 429 details. The pipeline stops calling the API instead of
+  retrying for nothing. The remaining claims are written as MANUAL_REVIEW with the reason.
+- **Configuration errors** (invalid key, no access, unknown model) stop the run at once with a clear message,
+  instead of producing 40 meaningless rows.
+- **A document that still fails** (or is missing) becomes MANUAL_REVIEW with the error in the reasoning. One
+  bad document never stops the run.
+- **Cache:** every successful answer is stored in `.cache/extractions/`. The key covers the model, prompt
+  version, prompt and PDF bytes. Re-running costs no requests, and after a quota stop a re-run only processes
+  what is missing.
+
+The SDK has built-in retries, but they are not used: they bypass the rate limiter, ignore `retryDelay`, do not
+retry invalid JSON and cannot stop on an exhausted daily quota.
+
+## Project layout
+
+```
+policy.toml                   expense policy: limits for the rules engine + policy text for the model
+data/                         claims.csv and the 40 PDF documents
+src/expense_pipeline/
+  models.py                   Claim, Extraction (the model's JSON schema), Result
+  llm.py                      Gemini call: prompt, rate limiter, retries, cache
+  rules.py                    policy engine: category, amount, decision, reasoning
+  pipeline.py                 load claims, extract, find duplicates, decide, write results.csv
+  cli.py                      `expense-pipeline` command
+  evaluate.py                 `expense-eval` command (regression check)
+eval/expected.csv             hand-labelled expected category and decision for all 40 claims
+tests/                        unit tests for the rules and the error handling (no network needed)
+results.csv                   output of one run
+```
+
+## Protecting against regressions (bonus)
+
+A change to the prompt, the model or the rules can silently change decisions. The safeguards, partly built:
+
+1. **Golden set (built).** `eval/expected.csv` holds the expected category and decision for every claim, with
+   a note on why. `uv run expense-eval` compares a `results.csv` with it, checks the output format (valid
+   category and decision, two-decimal amounts, non-empty reasoning), prints every difference with the
+   model's reasoning, and exits with code 1 on any decision mismatch.
+2. **Unit tests for the rules (built).** The policy logic is plain code, so boundaries (30.00 vs 30.01,
+   200.00 vs 200.01, per-night rate), duplicates, credit notes and error handling are tested without calling
+   the model (`uv run pytest`).
+3. **In CI (to do).** Run `pytest` on every change. Run `expense-eval` against the real model whenever
+   `llm.py`, `models.py`, `policy.toml` or the model name changes, and block the merge if decisions drop below
+   the current baseline. Run it a few times, because model output varies between calls, and track the pass
+   rate per claim rather than a single run.
+4. **Grow the golden set.** Every case a human reviewer overturns in production is added to it, especially
+   the hard ones (vague purposes, mixed invoices, unusual vendors). Bump `PROMPT_VERSION` in `llm.py` with
+   every prompt change, so cached answers from the old prompt are not reused and results stay traceable.
+5. **Pin the model version** (e.g. a dated model name instead of `-latest`) so the provider cannot change the
+   model underneath. Upgrade deliberately, with an eval run.
+
+## What I would improve with more time
+
+- **Pin the model version** instead of `-latest`, and record the model and prompt version in each result row.
+- **Cross-check the model's totals** against text read locally from the PDF (e.g. `pypdf`), and run a second
+  extraction for documents where they disagree.
+- **Use a confidence signal:** send low-confidence extractions to MANUAL_REVIEW explicitly instead of relying
+  only on the line-item sum check.
+- **Process documents concurrently** within the rate limit. Sequential processing at 12/min is fine for 40
+  documents, not for thousands.
+- **Currency conversion** with the exchange rate on the document date, instead of sending non-EUR documents to
+  review.
+- **More context for duplicates and patterns:** compare with previously reimbursed claims, not just the current
+  batch, and flag claims submitted long after the document date.
+- **A small review UI** showing the document next to the extracted facts and the reasoning, where the reviewer's
+  decision is recorded and fed back into the golden set.
+- **Structured logging and metrics** (tokens used, retries, latency, decisions per category) for monitoring.
