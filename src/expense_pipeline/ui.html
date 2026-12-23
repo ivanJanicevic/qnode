@@ -106,6 +106,87 @@
   .s-APPROVED { --c: var(--good); } .s-MANUAL_REVIEW { --c: var(--warning); } .s-REJECTED { --c: var(--critical); }
   .icon { background: color-mix(in srgb, var(--c, var(--accent)) 22%, transparent); color: var(--c, var(--accent)); }
 
+
+  /* Pipeline flow */
+  .flow { padding: 20px 22px; margin-bottom: 14px; position: relative; overflow: hidden; }
+  .flow::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s;
+    background: radial-gradient(60% 120% at 50% -20%, rgba(139,123,255,.18), transparent 70%); }
+  .flow.running::before { opacity: 1; }
+  .flow-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; position: relative; }
+  .flow-head h2 { margin: 0; font-size: 14px; font-weight: 640; display: flex; align-items: center; gap: 10px; }
+  .flow-head .hint { color: var(--text-3); font-size: 12px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .live { display: none; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--accent-2);
+    padding: 3px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent-2) 40%, transparent); }
+  .flow.running .live { display: inline-flex; }
+  .flow-actions { display: flex; align-items: center; gap: 12px; }
+  .toggle { display: inline-flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--text-2); cursor: pointer; user-select: none; }
+  .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .toggle span { width: 34px; height: 20px; border-radius: 999px; background: var(--track); border: 1px solid var(--border-strong); position: relative; transition: background .2s; }
+  .toggle span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-2); transition: transform .2s, background .2s; }
+  .toggle input:checked + span { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .toggle input:checked + span::after { transform: translateX(14px); background: #fff; }
+  .toggle input:focus-visible + span { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .run-btn { font: inherit; font-size: 13px; font-weight: 650; color: #fff; border: 0; cursor: pointer; height: 40px; padding: 0 18px 0 14px; border-radius: 12px;
+    display: inline-flex; align-items: center; gap: 9px; background: linear-gradient(135deg, var(--accent), #5f8bff 55%, var(--accent-2));
+    box-shadow: 0 10px 30px rgba(139,123,255,.35), inset 0 0 0 1px rgba(255,255,255,.2); transition: transform .2s, box-shadow .2s, opacity .2s; }
+  .run-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 36px rgba(139,123,255,.5), inset 0 0 0 1px rgba(255,255,255,.3); }
+  .run-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .run-btn svg { width: 15px; height: 15px; }
+  .run-btn .spin { display: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .8s linear infinite; }
+  .flow.running .run-btn .spin { display: inline-block; } .flow.running .run-btn svg { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin-top: 20px; position: relative; }
+  .step { position: relative; padding: 0 10px; text-align: center; }
+  .step .node { width: 46px; height: 46px; margin: 0 auto; border-radius: 15px; display: grid; place-items: center; position: relative; z-index: 1;
+    background: var(--surface-solid); border: 1px solid var(--border-strong); color: var(--text-3); transition: all .35s; }
+  .step .node svg { width: 20px; height: 20px; }
+  .step::after { content: ""; position: absolute; top: 23px; left: calc(50% + 30px); right: calc(-50% + 30px); height: 2px; border-radius: 2px; background: var(--track); }
+  .step:last-child::after { display: none; }
+  .step.done::after { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .step.active::after { background: linear-gradient(90deg, var(--accent-2) 0%, transparent 30%, var(--accent-2) 60%, transparent 90%); background-size: 200% 100%; animation: flowline 1.2s linear infinite; opacity: .8; }
+  @keyframes flowline { to { background-position: -200% 0; } }
+  .step .title { font-size: 13px; font-weight: 640; margin-top: 10px; color: var(--text-2); transition: color .3s; }
+  .step .desc { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+  .step .detail { font-size: 11.5px; color: var(--text-2); margin-top: 6px; min-height: 16px; font-variant-numeric: tabular-nums; }
+  .step.active .node { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent), 0 10px 30px rgba(139,123,255,.45); animation: breathe 1.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 11px color-mix(in srgb, var(--accent) 6%, transparent), 0 10px 30px rgba(139,123,255,.45); } }
+  .step.done .node { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); background: color-mix(in srgb, var(--good) 12%, var(--surface-solid)); }
+  .step.error .node { color: var(--critical); border-color: color-mix(in srgb, var(--critical) 55%, transparent); background: color-mix(in srgb, var(--critical) 12%, var(--surface-solid)); }
+  .step.active .title, .step.done .title { color: var(--text); }
+  .step .badge-state { position: absolute; top: -6px; right: calc(50% - 30px); width: 18px; height: 18px; border-radius: 50%; display: none; place-items: center; z-index: 2; background: var(--surface-solid); }
+  .step.done .badge-state { display: grid; color: var(--good); } .step.error .badge-state { display: grid; color: var(--critical); }
+  .step .badge-state svg { width: 14px; height: 14px; }
+
+  .flow-bottom { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-top: 20px; }
+  .progress-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .progress-row b { color: var(--text); font-weight: 640; }
+  .pbar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; margin-bottom: 14px; }
+  .pbar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+  .grid40 { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px; }
+  .ct { aspect-ratio: 1; border-radius: 6px; display: grid; place-items: center; font-size: 9.5px; font-family: var(--mono); color: var(--text-3);
+    background: var(--track); border: 1px solid var(--border); transition: background .35s, border-color .35s, transform .35s, color .35s; cursor: default; }
+  .ct svg { width: 11px; height: 11px; }
+  .ct.extracting { border-color: var(--accent-2); color: var(--text); animation: tile 1s ease-in-out infinite; }
+  @keyframes tile { 50% { transform: scale(1.12); box-shadow: 0 0 14px color-mix(in srgb, var(--accent-2) 55%, transparent); } }
+  .ct.extracted { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); }
+  .ct.failed { border-color: var(--critical); color: var(--critical); }
+  .ct.decided { background: color-mix(in srgb, var(--c) 30%, transparent); border-color: color-mix(in srgb, var(--c) 60%, transparent); color: var(--text); cursor: pointer; }
+  .ct.decided:hover { transform: scale(1.12); }
+  .console { font-family: var(--mono); font-size: 11.5px; line-height: 1.65; height: 148px; overflow: auto; padding: 10px 12px; border-radius: 12px;
+    background: color-mix(in srgb, var(--surface-solid) 70%, #000); border: 1px solid var(--border); color: var(--text-2); }
+  .console .ln { white-space: pre-wrap; word-break: break-word; }
+  .console .t { color: var(--text-3); margin-right: 8px; }
+  .console .lv { display: inline-block; min-width: 42px; font-weight: 700; margin-right: 6px; }
+  .console .WARNING .lv { color: var(--warning); } .console .ERROR .lv { color: var(--critical); } .console .INFO .lv { color: var(--accent-2); }
+  .console .empty-ln { color: var(--text-3); }
+  .flow-error { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5;
+    border: 1px solid color-mix(in srgb, var(--critical) 45%, transparent); background: color-mix(in srgb, var(--critical) 10%, transparent); }
+  .flow-error.show { display: flex; gap: 10px; align-items: flex-start; }
+  .toast { position: fixed; z-index: 40; left: 50%; bottom: 26px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: all .35s cubic-bezier(.2,.8,.2,1);
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px; font-size: 13px; background: var(--surface-solid); border: 1px solid var(--border-strong); box-shadow: var(--shadow); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
   /* Charts */
   .charts { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; margin-bottom: 22px; }
   .chart { padding: 20px 22px 18px; }
@@ -229,6 +310,8 @@
     .thead, .row { grid-template-columns: 48px minmax(0, 1fr) 110px 150px; }
     .thead .c-cat, .row .cat-chip { display: none; }
     .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .steps { grid-template-columns: repeat(5, minmax(0, 1fr)); } .step .desc { display: none; }
+    .flow-bottom { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal, .row { opacity: 1; transform: none; } }
 </style>
@@ -248,6 +331,60 @@
     </div>
     <div class="pill-ai"><span class="pulse"></span><span id="pill-text">Gemini extraction · rules-engine decisions</span></div>
   </header>
+
+  <section class="panel flow reveal" id="flow" style="animation-delay:.02s" aria-label="Pipeline">
+    <div class="flow-head">
+      <div>
+        <h2>Pipeline <span class="live"><span class="pulse"></span>LIVE</span></h2>
+        <div class="hint" id="flow-hint">Loading…</div>
+      </div>
+      <div class="flow-actions">
+        <label class="toggle" title="Reuse saved model answers: free and instant for documents seen before">
+          <input type="checkbox" id="use-cache" checked><span></span>Use cache
+        </label>
+        <button class="run-btn" id="run-btn" disabled>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+          <span class="spin"></span><span id="run-label">Run pipeline</span>
+        </button>
+      </div>
+    </div>
+    <div class="steps" id="steps">
+      <div class="step" data-step="load">
+        <div class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></div>
+        <span class="badge-state"></span>
+        <div class="title">1. Load</div><div class="desc">claims · PDFs · policy</div><div class="detail"></div>
+      </div>
+      <div class="step" data-step="extract">
+        <div class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4"/><path d="M12 11v10"/></svg></div>
+        <span class="badge-state"></span>
+        <div class="title">2. Extract</div><div class="desc">Gemini → JSON facts</div><div class="detail"></div>
+      </div>
+      <div class="step" data-step="dedupe">
+        <div class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></div>
+        <span class="badge-state"></span>
+        <div class="title">3. Deduplicate</div><div class="desc">same document, any file</div><div class="detail"></div>
+      </div>
+      <div class="step" data-step="decide">
+        <div class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h14"/><path d="m5 7-3 7a4 4 0 0 0 6 0z"/><path d="m19 7-3 7a4 4 0 0 0 6 0z"/></svg></div>
+        <span class="badge-state"></span>
+        <div class="title">4. Decide</div><div class="desc">policy rules in code</div><div class="detail"></div>
+      </div>
+      <div class="step" data-step="write">
+        <div class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></div>
+        <span class="badge-state"></span>
+        <div class="title">5. Write</div><div class="desc">results file</div><div class="detail"></div>
+      </div>
+    </div>
+    <div class="flow-bottom">
+      <div>
+        <div class="progress-row"><span id="prog-label">Claims</span><span id="prog-meta"></span></div>
+        <div class="pbar"><i id="prog-fill"></i></div>
+        <div class="grid40" id="grid40"></div>
+      </div>
+      <div class="console" id="console" aria-live="polite"></div>
+    </div>
+    <div class="flow-error" id="flow-error"></div>
+  </section>
 
   <section class="tiles" id="tiles"></section>
 
@@ -311,9 +448,10 @@
   </div>
 </aside>
 <div class="tip" id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
-const DATA = /*__DATA__*/[];
+let DATA = [];  // rows from /api/results: the committed results.csv, or the latest dashboard run
 
 const DECISIONS = [
   { key: "APPROVED", label: "Approved" },
@@ -479,7 +617,10 @@ let view = [];
 function renderRows() {
   view = filtered();
   state.cursor = -1;
-  if (!view.length) { $("rows").innerHTML = `<div class="empty">No claims match these filters.</div>`; return; }
+  if (!view.length) {
+    $("rows").innerHTML = `<div class="empty">${DATA.length ? "No claims match these filters." : "No results yet. Press <b>Run pipeline</b> above to process the claims."}</div>`;
+    return;
+  }
   $("rows").innerHTML = view.map((r, i) => {
     const mismatch = Math.abs(r.claimed - r.amount) > 0.005;
     return `
@@ -565,11 +706,150 @@ $("q").addEventListener("input", e => { state.q = e.target.value; renderRows(); 
 $("sort").addEventListener("change", e => { state.sort = e.target.value; renderRows(); });
 $("cat-filter").querySelector("button").addEventListener("click", () => setCategory(null));
 
+/* ---------- Live pipeline ---------- */
+const STEP_ORDER = ["load", "extract", "dedupe", "decide", "write"];
+const CHECK = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6" stroke="var(--surface-solid)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6" stroke="var(--surface-solid)" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>';
+const GLYPH = { APPROVED: "✓", MANUAL_REVIEW: "!", REJECTED: "✕" };
+let lastStatus = null, pollTimer = null;
+
+const fmtTime = secs => `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
+
+function renderFlow(st) {
+  const running = st.status === "running";
+  $("flow").classList.toggle("running", running);
+  const ran = st.status !== "idle";
+
+  // Step nodes
+  document.querySelectorAll(".step").forEach(el => {
+    const step = st.steps[el.dataset.step];
+    const shown = ran ? step.state : (DATA.length ? "done" : "idle");
+    el.className = `step ${shown}`;
+    el.querySelector(".badge-state").innerHTML = shown === "done" ? CHECK : shown === "error" ? CROSS : "";
+    el.querySelector(".detail").textContent = ran ? step.detail : "";
+  });
+
+  // Claim tiles: live stages while a run is going, otherwise the decisions currently shown
+  const ids = ran ? Object.keys(st.claims).map(Number) : DATA.map(r => r.id);
+  const shownDecision = id => (ran ? st.claims[id]?.decision : DATA.find(r => r.id === id)?.decision);
+  $("grid40").innerHTML = ids.map(id => {
+    const stage = ran ? st.claims[id].stage : "decided";
+    const decision = shownDecision(id);
+    const cls = stage === "decided" && decision ? `decided s-${decision}` : stage;
+    const label = stage === "decided" && decision ? `${GLYPH[decision]}` : id;
+    return `<div class="ct ${cls}" data-id="${id}" data-stage="${stage}" data-decision="${decision || ""}">${label}</div>`;
+  }).join("");
+  $("grid40").querySelectorAll(".ct").forEach(el => {
+    const { id, stage, decision } = el.dataset;
+    const what = decision ? LABEL[decision] : { pending: "Waiting", extracting: "Reading with Gemini…", extracted: "Facts extracted", failed: "Extraction failed" }[stage];
+    bindTip(el, `<div class="tt">${decision ? icon(decision) : ""}Claim #${id}</div><div class="tr">${what}</div>`);
+    if (decision && (!running)) el.addEventListener("click", () => openById(+id));
+  });
+
+  // Progress
+  const total = ran ? st.total : DATA.length;
+  const processed = ran ? st.extracted + st.failed : DATA.length;
+  $("prog-fill").style.width = total ? `${processed / total * 100}%` : "0";
+  $("prog-label").innerHTML = ran ? `Extracted <b>${processed}</b> / ${total}` : `<b>${DATA.length}</b> claims`;
+  $("prog-meta").textContent = ran ? `${st.cached} from cache · ${st.failed} failed` : "";
+
+  // Header hint
+  const elapsed = st.started ? ((st.finished || Date.now() / 1000) - st.started) : 0;
+  $("flow-hint").textContent =
+    running ? `Running · ${fmtTime(elapsed)} · ${st.model} at ≤ ${st.rpm} requests/min`
+    : st.status === "done" ? `Finished in ${fmtTime(elapsed)} · showing ${st.results_file}`
+    : st.status === "error" ? "Run stopped with an error"
+    : DATA.length ? `Showing ${st.results_file} · press Run to process all claims live with ${st.model}`
+    : `No results yet · press Run to process all claims with ${st.model}`;
+
+  // Console
+  const con = $("console");
+  const atBottom = con.scrollHeight - con.scrollTop - con.clientHeight < 30;
+  con.innerHTML = st.log.length
+    ? st.log.slice(-120).map(l => `<div class="ln ${esc(l.level)}"><span class="t">${esc(l.time)}</span><span class="lv">${esc(l.level === "WARNING" ? "WARN" : l.level)}</span>${esc(l.message)}</div>`).join("")
+    : `<div class="empty-ln">${st.api_key ? "Pipeline log appears here during a run." : "GEMINI_API_KEY is not set: add it to .env and restart expense-ui to enable runs."}</div>`;
+  if (atBottom || running) con.scrollTop = con.scrollHeight;
+
+  // Error + button
+  $("flow-error").className = `flow-error ${st.error ? "show" : ""}`;
+  $("flow-error").innerHTML = st.error ? `${icon("REJECTED")}<div><b>The run stopped.</b> ${esc(st.error)}</div>` : "";
+  const btn = $("run-btn");
+  btn.disabled = running || !st.api_key;
+  btn.title = st.api_key ? "" : "Set GEMINI_API_KEY in .env and restart expense-ui";
+  $("run-label").textContent = running ? "Running…" : st.status === "idle" ? "Run pipeline" : "Run again";
+}
+
+async function poll() {
+  clearTimeout(pollTimer);
+  try {
+    const st = await (await fetch("/api/status", { cache: "no-store" })).json();
+    const finished = lastStatus?.status === "running" && st.status !== "running";
+    lastStatus = st;
+    if (finished && st.status === "done") {
+      await loadResults();
+      toast(`${icon("APPROVED")}Run finished · dashboard now shows ${esc(st.results_file)}`);
+    }
+    renderFlow(st);
+    if (st.status === "running") pollTimer = setTimeout(poll, 600);
+  } catch (err) {
+    $("flow-hint").textContent = "Lost connection to expense-ui. Is it still running?";
+    pollTimer = setTimeout(poll, 3000);
+  }
+}
+
+async function startRun() {
+  const useCache = $("use-cache").checked;
+  const msg = useCache
+    ? "Run the pipeline on all claims?\n\nCached answers are reused (free and instant); only new documents use Gemini requests."
+    : "Run WITHOUT the cache?\n\nEvery claim is sent to Gemini again: up to 40 requests (free tier: about 500 per day).";
+  if (!confirm(msg)) return;
+  const res = await fetch("/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Expense-UI": "1" },
+    body: JSON.stringify({ use_cache: useCache }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    toast(`${icon("REJECTED")}${esc(body.error || `Could not start the run (HTTP ${res.status})`)}`);
+  }
+  closeClaim();
+  poll();
+}
+$("run-btn").addEventListener("click", startRun);
+
+let toastTimer;
+function toast(html) {
+  $("toast").innerHTML = html; $("toast").classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4200);
+}
+
+function openById(id) {
+  let index = view.findIndex(r => r.id === id);
+  if (index < 0) {  // hidden by the current filters: clear them so the claim can be shown
+    state.decision = "ALL"; state.category = null; state.q = ""; $("q").value = "";
+    renderCategories(); renderSeg(); renderRows();
+    index = view.findIndex(r => r.id === id);
+  }
+  openClaim(index);
+}
+
 /* ---------- Boot ---------- */
-$("pill-text").textContent = `${DATA.length} claims · Gemini extraction · rules-engine decisions`;
-renderTiles(); renderSplit(); renderCategories(); renderSeg(); renderRows();
-const linked = location.hash.match(/^#claim-(\d+)$/);
-if (linked) openClaim(view.findIndex(r => r.id === +linked[1]));
+function renderAll() {
+  $("pill-text").textContent = `${DATA.length} claims · Gemini extraction · rules-engine decisions`;
+  renderTiles(); renderSplit(); renderCategories(); renderSeg(); renderRows();
+}
+
+async function loadResults() {
+  DATA = await (await fetch("/api/results", { cache: "no-store" })).json();
+  renderAll();
+}
+
+(async () => {
+  await loadResults();
+  await poll();
+  const linked = location.hash.match(/^#claim-(\d+)$/);
+  if (linked) openById(+linked[1]);
+})();
 </script>
 </body>
 </html>
