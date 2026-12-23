@@ -6,8 +6,9 @@ with a short explanation a person can act on. Results are written to `results.cs
 
 ## Quick start
 
-Requires [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs the right Python
-version (3.12+) automatically.
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/), a Python project manager (like npm for
+JavaScript). It installs the right Python version (3.12+), creates the virtual environment and installs the exact
+dependency versions from `uv.lock`, so the setup is the same on every machine.
 
 ```bash
 # 1. Install dependencies
@@ -226,6 +227,9 @@ eval/expected.csv             hand-labelled expected category and decision for a
 tests/                        unit tests: rules, error handling, UI, eval (no network needed)
 .github/workflows/ci.yml      CI: tests + eval of the committed results.csv on every push
 results.csv                   output of one run
+pyproject.toml, uv.lock       dependencies and commands; exact locked versions
+.python-version               Python version used by uv
+.env.example                  template for .env (API key, optional model override)
 ```
 
 ## Protecting against regressions (bonus)
