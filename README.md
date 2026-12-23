@@ -36,7 +36,7 @@ Useful options (`uv run expense-pipeline --help`):
 | Option | Default | Purpose |
 |---|---|---|
 | `--claims`, `--documents`, `--policy`, `--output` | `data/claims.csv`, `data/documents`, `policy.toml`, `results.csv` | Input and output paths |
-| `--model` | `gemini-flash-lite-latest` (or `GEMINI_MODEL` env var) | Gemini model |
+| `--model` | `gemini-3.5-flash-lite` (or `GEMINI_MODEL` env var) | Gemini model |
 | `--rpm` | `12` | Max requests per minute (free tier allows ~15; 12 leaves headroom) |
 | `--max-attempts` | `6` | Attempts per document on temporary errors |
 | `--no-cache` | off | Ignore cached model answers in `.cache/` and call the model again |
@@ -63,7 +63,7 @@ writes. It listens on `127.0.0.1` only and serves only PDF files from the docume
 
 ## AI model and why
 
-**Google Gemini, `gemini-flash-lite-latest`**, through the official `google-genai` SDK.
+**Google Gemini, `gemini-3.5-flash-lite`**, through the official `google-genai` SDK.
 
 - **Fits the free tier.** 40 documents need 40 requests. Flash-Lite allows about 15 per minute and 500 per day.
   Flash allows only about 20 per day, which is not enough for one run plus retries.
@@ -72,6 +72,10 @@ writes. It listens on `127.0.0.1` only and serves only PDF files from the docume
 - **Structured output.** The response is forced into a JSON schema (`models.Extraction`), so the answer is
   always machine-readable and is validated with pydantic.
 - **A small model is enough** because it only has to read and classify. All decisions are made by code (below).
+- **A named version, not `gemini-flash-lite-latest`.** The assignment suggests the `-latest` alias, but it
+  returned HTTP 404 ("not found … or not supported for generateContent") for the key used here. A named
+  version is also the better choice in general: the provider cannot swap the model underneath, so results
+  stay reproducible.
 
 ## How the pipeline arrives at its results
 
@@ -143,6 +147,32 @@ The policy leaves some cases open. These are the choices made:
   stays (claims 5, 31, 36).
 - **`amount_eur` is the amount on the document**, not the claimed amount (claim 13 shows 10.00, claimed 30.00).
 
+## Results of the committed run
+
+`results.csv` comes from one run of `gemini-3.5-flash-lite` over all 40 claims:
+
+| Decision | Claims | Amount |
+|---|---|---|
+| APPROVED | 22 | 1,651.70 EUR |
+| MANUAL_REVIEW | 13 | 1,671.00 EUR |
+| REJECTED | 5 | 547.00 EUR |
+
+`uv run expense-eval` reports **40/40 decisions and 40/40 categories** matching the hand-labelled set in
+`eval/expected.csv`. That includes the cases that need care:
+
+- **Duplicates under different file names:** 8/23 and 21/25 were found by content and sent to review together.
+- **Amount mismatch:** claim 13 claims 30.00, but the ticket shows 10.00.
+- **Description contradicts the receipt:** claim 10 says "headset", but the receipt shows a game controller and a
+  video game (personal, rejected). Claim 1 says "client lunch", but the receipt shows beer and brandy (alcohol).
+- **Suspicious taxi:** claim 33 is a ride at 03:10 on a Saturday, sent to review.
+- **Mixed bills:** claim 17 is a hotel bill of 140, but the room is 110 per night (approved). Claim 30 has the
+  laptop as its largest item, so the category is equipment.
+- **Edge cases:** claim 12 is exactly 200.00 (approved), claim 22 is 150 per night over 2 nights (rejected),
+  and claims 15 and 35 are credit notes (review).
+
+The golden labels are my reading of the policy. Borderline cases (33, 36) could reasonably be labelled
+differently, and the eval makes any such difference visible rather than hiding it.
+
 ## Rate limits and error handling
 
 - **Rate limit:** requests are spaced evenly to stay under `--rpm` (default 12/min). Retries go through the
@@ -163,6 +193,22 @@ The policy leaves some cases open. These are the choices made:
 The SDK has built-in retries, but they are not used: they bypass the rate limiter, ignore `retryDelay`, do not
 retry invalid JSON and cannot stop on an exhausted daily quota.
 
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `Gemini API error 404: models/... is not found` | The model name is not available for this key. List the available ones (below) and pass one with `--model` or `GEMINI_MODEL`. The run stops at once, so this costs no quota. |
+| `Gemini API error 400/403 ... API key` | The key is wrong or missing. Check `.env`. |
+| `HTTP 429, retrying in ...` | Normal: the per-minute limit was hit, and the pipeline waits and retries. If the *daily* limit is used up, the remaining claims are marked MANUAL_REVIEW. Run again after the reset (09:00 in Serbia); finished claims come from the cache. |
+| `uv sync` cannot download packages | Network or proxy problem reaching PyPI. As a last resort, `rm uv.lock && uv sync` resolves the packages fresh. |
+
+List the models your key can use:
+
+```bash
+uv run python -c "import os; from dotenv import load_dotenv; from google import genai; load_dotenv(); \
+[print(m.name) for m in genai.Client(api_key=os.environ['GEMINI_API_KEY']).models.list() if 'lite' in m.name]"
+```
+
 ## Project layout
 
 ```
@@ -177,7 +223,8 @@ src/expense_pipeline/
   evaluate.py                 `expense-eval` command (regression check)
   ui.py, ui.html              `expense-ui` command: local review dashboard
 eval/expected.csv             hand-labelled expected category and decision for all 40 claims
-tests/                        unit tests for the rules and the error handling (no network needed)
+tests/                        unit tests: rules, error handling, UI, eval (no network needed)
+.github/workflows/ci.yml      CI: tests + eval of the committed results.csv on every push
 results.csv                   output of one run
 ```
 
@@ -192,19 +239,20 @@ A change to the prompt, the model or the rules can silently change decisions. Th
 2. **Unit tests for the rules (built).** The policy logic is plain code, so boundaries (30.00 vs 30.01,
    200.00 vs 200.01, per-night rate), duplicates, credit notes and error handling are tested without calling
    the model (`uv run pytest`).
-3. **In CI (to do).** Run `pytest` on every change. Run `expense-eval` against the real model whenever
+3. **In CI (partly built).** `.github/workflows/ci.yml` runs `pytest` and checks the committed `results.csv`
+   with `expense-eval` on every push, with no API key needed. Next step: run the pipeline against the real model whenever
    `llm.py`, `models.py`, `policy.toml` or the model name changes, and block the merge if decisions drop below
    the current baseline. Run it a few times, because model output varies between calls, and track the pass
    rate per claim rather than a single run.
 4. **Grow the golden set.** Every case a human reviewer overturns in production is added to it, especially
    the hard ones (vague purposes, mixed invoices, unusual vendors). Bump `PROMPT_VERSION` in `llm.py` with
    every prompt change, so cached answers from the old prompt are not reused and results stay traceable.
-5. **Pin the model version** (e.g. a dated model name instead of `-latest`) so the provider cannot change the
-   model underneath. Upgrade deliberately, with an eval run.
+5. **Pin the model version (done):** a named model instead of a `-latest` alias, so the provider cannot change
+   the model underneath. Upgrade deliberately, with an eval run.
 
 ## What I would improve with more time
 
-- **Pin the model version** instead of `-latest`, and record the model and prompt version in each result row.
+- **Record the model and prompt version** with each result, so every decision can be traced to what made it.
 - **Cross-check the model's totals** against text read locally from the PDF (e.g. `pypdf`), and run a second
   extraction for documents where they disagree.
 - **Use a confidence signal:** send low-confidence extractions to MANUAL_REVIEW explicitly instead of relying
