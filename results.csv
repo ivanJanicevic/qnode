@@ -1,0 +1,41 @@
+id,category,amount_eur,decision,reasoning
+1,meal,22.00,REJECTED,"The document contains alcohol (Draft beer 0.5 l, Plum brandy 0.03 l), which is not reimbursed."
+2,software,480.00,MANUAL_REVIEW,Software purchase of 480.00 EUR is over the 200.00 EUR approval limit. Reviewer should confirm the purchase was needed for work and agreed in advance.
+3,accommodation,110.00,APPROVED,Room rate of 110.00 EUR per night (1 night) is within the 120.00 EUR limit.
+4,meal,60.00,APPROVED,"Meal of 60.00 EUR is within the 80.00 EUR limit for a client meal (Omega Ltd), with no alcohol."
+5,services,150.00,APPROVED,Services expense of 150.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+6,meal,25.00,APPROVED,"Meal of 25.00 EUR is within the 30.00 EUR limit for a regular meal, with no alcohol."
+7,software,80.00,APPROVED,Software expense of 80.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+8,meal,18.00,MANUAL_REVIEW,"The same document (Kod Lale Restaurant no. 33311/2026, 18.00 EUR) is also submitted in claim #23. Reviewer should check whether it was already reimbursed and approve at most one of these claims."
+9,meal,95.00,REJECTED,Meal of 95.00 EUR is over the 80.00 EUR limit for a client meal (Delta Ltd).
+10,equipment,90.00,REJECTED,"Personal expenses are not reimbursed: The receipt shows gaming hardware and a video game, which contradicts the claim description of a meeting headset and appears to be a personal purchase."
+11,services,60.00,MANUAL_REVIEW,The business purpose is unclear: The invoice is for general services but the claim description is vague. Reviewer should ask the employee what the expense was for.
+12,equipment,200.00,APPROVED,Equipment expense of 200.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+13,transport,10.00,MANUAL_REVIEW,The claim is for 30.00 EUR but the document shows 10.00 EUR. Reviewer should check which amount is correct with the employee.
+14,software,49.00,APPROVED,Software expense of 49.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+15,equipment,-20.00,MANUAL_REVIEW,"Credit note of -20.00 EUR from TechShop d.o.o.: a refund, not an expense. Reviewer should check whether the original purchase was reimbursed and offset the refund against it."
+16,accommodation,115.00,APPROVED,Room rate of 115.00 EUR per night (1 night) is within the 120.00 EUR limit.
+17,accommodation,140.00,APPROVED,Room rate of 110.00 EUR per night (1 night) is within the 120.00 EUR limit. The other items on the bill (30.00 EUR) are normal trip costs.
+18,equipment,450.00,MANUAL_REVIEW,Equipment purchase of 450.00 EUR is over the 200.00 EUR approval limit. Reviewer should confirm the purchase was needed for work and agreed in advance.
+19,meal,24.80,APPROVED,"Meal of 24.80 EUR is within the 80.00 EUR limit for a client meal (Muller GmbH), with no alcohol."
+20,transport,14.00,APPROVED,Taxi ride of 14.00 EUR for business: The receipt shows a daytime taxi ride on a weekday for a business meeting.
+21,services,40.00,MANUAL_REVIEW,"The same document (Print Studio Plus no. 32782/2026, 40.00 EUR) is also submitted in claim #25. Reviewer should check whether it was already reimbursed and approve at most one of these claims."
+22,accommodation,300.00,REJECTED,Room rate of 150.00 EUR per night (2 nights) is over the 120.00 EUR per night limit.
+23,meal,18.00,MANUAL_REVIEW,"The same document (Kod Lale Restaurant no. 33311/2026, 18.00 EUR) is also submitted in claim #8. Reviewer should check whether it was already reimbursed and approve at most one of these claims."
+24,transport,9.00,APPROVED,Public transport ticket of 9.00 EUR; public transport is always reimbursed.
+25,services,40.00,MANUAL_REVIEW,"The same document (Print Studio Plus no. 32782/2026, 40.00 EUR) is also submitted in claim #21. Reviewer should check whether it was already reimbursed and approve at most one of these claims."
+26,services,150.00,APPROVED,Services expense of 150.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+27,services,100.00,APPROVED,Services expense of 100.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+28,meal,40.00,REJECTED,Meal of 40.00 EUR is over the 30.00 EUR limit for a regular meal.
+29,other,45.00,MANUAL_REVIEW,The business purpose is unclear: The document lists generic items without specifying a clear business purpose. Reviewer should ask the employee what the expense was for.
+30,equipment,530.00,MANUAL_REVIEW,Equipment purchase of 530.00 EUR is over the 200.00 EUR approval limit. Reviewer should confirm the purchase was needed for work and agreed in advance.
+31,services,35.00,APPROVED,Services expense of 35.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+32,transport,12.00,APPROVED,Public transport ticket of 12.00 EUR; public transport is always reimbursed.
+33,transport,12.00,MANUAL_REVIEW,"The business purpose is unclear: The taxi ride took place at 03:10 in the morning on a Saturday, which makes the business meeting purpose doubtful. Reviewer should ask the employee what the expense was for."
+34,equipment,150.00,APPROVED,Equipment expense of 150.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+35,software,-12.00,MANUAL_REVIEW,"Credit note of -12.00 EUR from CloudNote Ltd: a refund, not an expense. Reviewer should check whether the original purchase was reimbursed and offset the refund against it."
+36,services,120.00,APPROVED,Services expense of 120.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+37,transport,59.90,APPROVED,Public transport ticket of 59.90 EUR; public transport is always reimbursed.
+38,software,12.00,APPROVED,Software expense of 12.00 EUR is within the 200.00 EUR limit and has a clear business purpose.
+39,transport,30.00,APPROVED,Public transport ticket of 30.00 EUR; public transport is always reimbursed.
+40,meal,6.00,APPROVED,"Meal of 6.00 EUR is within the 30.00 EUR limit for a regular meal, with no alcohol."
