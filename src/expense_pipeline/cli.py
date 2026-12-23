@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from .llm import GeminiExtractor
+from .llm import FatalApiError, GeminiExtractor
 from .pipeline import load_claims, run, write_results
 from .rules import load_policy
 
@@ -30,6 +30,8 @@ def main() -> int:
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S")
+    for noisy in ("google_genai", "httpx", "httpx2"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         print("GEMINI_API_KEY is not set. Put it in .env (see .env.example) or export it.", file=sys.stderr)
@@ -47,7 +49,11 @@ def main() -> int:
     )
     logging.info("Processing %d claims with %s at <= %g requests/minute", len(claims), args.model, args.rpm)
 
-    results = run(claims, args.documents, extractor, policy)
+    try:
+        results = run(claims, args.documents, extractor, policy)
+    except FatalApiError as exc:
+        logging.error("Stopping: %s. Check GEMINI_API_KEY and the model name; no results were written.", exc)
+        return 1
     write_results(results, args.output)
 
     counts = Counter(result.decision for result in results)

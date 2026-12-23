@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Protocol
 
+from .llm import FatalApiError
 from .models import Claim, Extraction, Result
 from .rules import Policy, decide, failed, money
 
@@ -52,6 +53,8 @@ def run(claims: list[Claim], documents_dir: Path, extractor: Extractor, policy: 
         file_hashes[claim.id] = hashlib.sha256(pdf).hexdigest()
         try:
             extractions[claim.id] = extractor.extract(claim, pdf)
+        except FatalApiError:
+            raise
         except Exception as exc:  # one bad document must not stop the whole run
             log.error("  extraction failed: %s", exc)
             results[claim.id] = failed(claim, str(exc))

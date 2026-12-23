@@ -94,12 +94,9 @@ def decide(claim: Claim, extraction: Extraction, duplicate_of: list[int], policy
     personal = [item for item in items if item.is_personal]
     if personal or extraction.business_purpose == "personal":
         rejections.append(f"Personal expenses are not reimbursed: {extraction.purpose_note}")
-    elif extraction.business_purpose == "unclear":
-        reviews.append(
-            f"The business purpose is unclear: {extraction.purpose_note} "
-            "Reviewer should ask the employee what the expense was for."
-        )
 
+    # Checks on hard facts come before the model's judgement of the purpose, so they are reported first.
+    items_total = sum((money(item.amount) for item in items), Decimal(0))
     if extraction.currency.upper() != "EUR":
         reviews.append(
             f"The document is in {extraction.currency}, not EUR. Reviewer should convert the amount and check it."
@@ -109,6 +106,17 @@ def decide(claim: Claim, extraction: Extraction, duplicate_of: list[int], policy
             f"The claim is for {eur(claim.amount_eur)} but the document shows {eur(amount)}. "
             "Reviewer should check which amount is correct with the employee."
         )
+    if items and abs(items_total - amount) > policy.amount_tolerance_eur:
+        # Guards against a misread document: the extracted line items must add up to the extracted total.
+        reviews.append(
+            f"The line items read from the document add up to {eur(items_total)}, not the total {eur(amount)}. "
+            "Reviewer should check the document amounts."
+        )
+    if extraction.business_purpose == "unclear":
+        reviews.append(
+            f"The business purpose is unclear: {extraction.purpose_note} "
+            "Reviewer should ask the employee what the expense was for."
+        )
 
     approval = f"{category.capitalize()} expense of {eur(amount)} has a clear business purpose and meets the policy."
 
@@ -116,7 +124,7 @@ def decide(claim: Claim, extraction: Extraction, duplicate_of: list[int], policy
         if extraction.is_client_meal and extraction.client_name:
             limit, label = policy.client_meal_eur, f"a client meal ({extraction.client_name})"
         else:
-            limit, label = policy.meal_eur, "a meal"
+            limit, label = policy.meal_eur, "a regular meal"
         if extraction.is_client_meal and not extraction.client_name and amount > policy.meal_eur:
             reviews.append(
                 f"Client meal of {eur(amount)} without the client's name. "

@@ -126,3 +126,10 @@ def test_failed_or_missing_documents_do_not_stop_the_run(tmp_path):
     results = run(claims, tmp_path, FakeExtractor(), POLICY)
     assert [r.decision for r in results] == ["APPROVED", "MANUAL_REVIEW", "MANUAL_REVIEW"]
     assert "model unavailable" in results[1].reasoning
+
+
+def test_line_items_must_add_up_to_the_total():
+    misread = extraction([item(amount=10), item(amount=5)], total_amount=25)
+    result = decide(claim(25), misread, [], POLICY)
+    assert result.decision == "MANUAL_REVIEW"
+    assert "add up to 15.00 EUR" in result.reasoning
