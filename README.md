@@ -23,6 +23,9 @@ uv run expense-pipeline
 # 4. Optional: compare results.csv with the hand-labelled expected decisions, and run the unit tests
 uv run expense-eval
 uv run pytest
+
+# 5. Optional: open the review dashboard
+uv run expense-ui
 ```
 
 Instead of `.env` you can export the key in the shell: `export GEMINI_API_KEY=...` (macOS/Linux) or
@@ -39,6 +42,24 @@ Useful options (`uv run expense-pipeline --help`):
 | `--no-cache` | off | Ignore cached model answers in `.cache/` and call the model again |
 
 Without uv: `python -m venv .venv`, activate it, `pip install -e .`, then run `expense-pipeline`.
+
+## Review dashboard (optional UI)
+
+```bash
+uv run expense-ui            # opens http://127.0.0.1:8765 in the browser (--port to change)
+```
+
+A local, read-only page over `results.csv`:
+
+- totals per decision and the share of claimed money approved automatically;
+- decisions per category (click to filter), and search across employee, description, reasoning and file name;
+- for any claim, a side panel with the facts, the reasoning ("what the reviewer should check" for manual
+  review) and the **original PDF next to it**. Claimed and document amounts are highlighted when they differ.
+- keyboard: `/` search, `↑`/`↓` move, `Enter` open, `←`/`→` previous/next, `Esc` close. `#claim-13` in the URL
+  opens that claim directly.
+
+It uses only the Python standard library and one HTML file, with no build step, no external requests and no
+writes. It listens on `127.0.0.1` only and serves only PDF files from the documents folder.
 
 ## AI model and why
 
@@ -154,6 +175,7 @@ src/expense_pipeline/
   pipeline.py                 load claims, extract, find duplicates, decide, write results.csv
   cli.py                      `expense-pipeline` command
   evaluate.py                 `expense-eval` command (regression check)
+  ui.py, ui.html              `expense-ui` command: local review dashboard
 eval/expected.csv             hand-labelled expected category and decision for all 40 claims
 tests/                        unit tests for the rules and the error handling (no network needed)
 results.csv                   output of one run
@@ -193,6 +215,6 @@ A change to the prompt, the model or the rules can silently change decisions. Th
   review.
 - **More context for duplicates and patterns:** compare with previously reimbursed claims, not just the current
   batch, and flag claims submitted long after the document date.
-- **A small review UI** showing the document next to the extracted facts and the reasoning, where the reviewer's
-  decision is recorded and fed back into the golden set.
+- **Make the review UI interactive:** let the reviewer record their decision and feed it back into the golden set.
+  Show the extracted line items next to the PDF.
 - **Structured logging and metrics** (tokens used, retries, latency, decisions per category) for monitoring.
