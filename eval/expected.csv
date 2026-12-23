@@ -1,0 +1,41 @@
+id,category,decision,note
+1,meal,REJECTED,beer and brandy: alcohol
+2,software,MANUAL_REVIEW,480 EUR licence is over 200
+3,accommodation,APPROVED,110 per night
+4,meal,APPROVED,client meal 60 with client name
+5,services,APPROVED,conference room rental 150 (not accommodation)
+6,meal,APPROVED,25 within 30
+7,software,APPROVED,80 within 200
+8,meal,MANUAL_REVIEW,same receipt as claim 23
+9,meal,REJECTED,client meal 95 over 80
+10,equipment,REJECTED,game controller and video game: personal; contradicts 'headset'
+11,services,MANUAL_REVIEW,"'misc' and 'Services as agreed': purpose unclear"
+12,equipment,APPROVED,exactly 200 is approved
+13,transport,MANUAL_REVIEW,claimed 30 but ticket is 10
+14,software,APPROVED,49 within 200
+15,equipment,MANUAL_REVIEW,credit note
+16,accommodation,APPROVED,115 per night
+17,accommodation,APPROVED,room 110 per night; bill total 140 includes dinner and parking
+18,equipment,MANUAL_REVIEW,450 laptop over 200
+19,meal,APPROVED,client meal 24.80
+20,transport,APPROVED,taxi on a weekday afternoon to a client meeting
+21,services,MANUAL_REVIEW,same receipt as claim 25
+22,accommodation,REJECTED,150 per night over 120
+23,meal,MANUAL_REVIEW,same receipt as claim 8
+24,transport,APPROVED,airport bus
+25,services,MANUAL_REVIEW,same receipt as claim 21
+26,services,APPROVED,course 120 + book 30 = 150 within 200
+27,services,APPROVED,translation 100
+28,meal,REJECTED,dinner 40 over 30 (not a client meal)
+29,other,MANUAL_REVIEW,"'Expenses' and 'Item 1, Item 2': purpose unclear"
+30,equipment,MANUAL_REVIEW,530 total over 200; laptop is the largest item
+31,services,APPROVED,coworking day pass (not accommodation)
+32,transport,APPROVED,bus ticket
+33,transport,MANUAL_REVIEW,taxi at 03:10 on a Saturday for a 'business meeting'
+34,equipment,APPROVED,150 monitor
+35,software,MANUAL_REVIEW,credit note
+36,services,APPROVED,workshop room rental 120 (not accommodation)
+37,transport,APPROVED,train ticket
+38,software,APPROVED,12 monthly licence
+39,transport,APPROVED,monthly public transport pass
+40,meal,APPROVED,breakfast 6

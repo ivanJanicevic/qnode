@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 expense-pipeline = "expense_pipeline.cli:main"
+expense-eval = "expense_pipeline.evaluate:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
