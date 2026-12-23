@@ -13,7 +13,9 @@ from .llm import FatalApiError, GeminiExtractor
 from .pipeline import load_claims, run, write_results
 from .rules import load_policy
 
-DEFAULT_MODEL = "gemini-flash-lite-latest"
+# A named model version rather than the "-latest" alias: the alias is not enabled for every API key, and a
+# fixed version keeps results reproducible. Override with --model or GEMINI_MODEL.
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 def main() -> int:
