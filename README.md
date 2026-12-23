@@ -44,23 +44,33 @@ Useful options (`uv run expense-pipeline --help`):
 
 Without uv: `python -m venv .venv`, activate it, `pip install -e .`, then run `expense-pipeline`.
 
-## Review dashboard (optional UI)
+## Dashboard (optional UI)
 
 ```bash
 uv run expense-ui            # opens http://127.0.0.1:8765 in the browser (--port to change)
 ```
 
-A local, read-only page over `results.csv`:
+A local page for running the pipeline live and reviewing the results:
 
-- totals per decision and the share of claimed money approved automatically;
-- decisions per category (click to filter), and search across employee, description, reasoning and file name;
-- for any claim, a side panel with the facts, the reasoning ("what the reviewer should check" for manual
-  review) and the **original PDF next to it**. Claimed and document amounts are highlighted when they differ.
-- keyboard: `/` search, `↑`/`↓` move, `Enter` open, `←`/`→` previous/next, `Esc` close. `#claim-13` in the URL
-  opens that claim directly.
+- **Run the pipeline live.** **Run pipeline** processes all claims in the background, and the page follows the
+  five steps as they happen (Load → Extract → Deduplicate → Decide → Write). It shows an extraction progress bar,
+  a tile per claim that changes colour when it is decided, and the pipeline log, including rate-limit retries.
+  **Use cache** (on by default) reuses saved model answers, so a re-run is free and instant. Without it, every
+  claim is sent to Gemini again. A dashboard run writes to `results.ui.csv` (git-ignored), so it never overwrites
+  the committed `results.csv`. The dashboard then shows the new results.
+- **Review:** totals per decision and the share of claimed money approved automatically; decisions per category
+  (click to filter); search across employee, description, reasoning and file name.
+- **Each claim next to its document:** a side panel with the facts, the reasoning ("what the reviewer should
+  check" for manual review) and the **original PDF**. Claimed and document amounts are highlighted when they
+  differ.
+- **Keyboard:** `/` search, `↑`/`↓` move, `Enter` open, `←`/`→` previous/next, `Esc` close. `#claim-13` in the
+  URL opens that claim directly.
 
-It uses only the Python standard library and one HTML file, with no build step, no external requests and no
-writes. It listens on `127.0.0.1` only and serves only PDF files from the documents folder.
+How it works: a standard-library HTTP server bound to `127.0.0.1` serves one HTML file (no build step, no external
+requests). A run happens in a background thread, one at a time. The pipeline reports progress through an
+optional `on_event` callback, and the page polls `/api/status`. Starting a run requires a custom request header,
+so another website open in the browser cannot trigger a run (and spend API quota). Only PDF files from the
+documents folder are served. Without `GEMINI_API_KEY` the page still works for review, and **Run** is disabled.
 
 ## AI model and why
 
@@ -222,7 +232,7 @@ src/expense_pipeline/
   pipeline.py                 load claims, extract, find duplicates, decide, write results.csv
   cli.py                      `expense-pipeline` command
   evaluate.py                 `expense-eval` command (regression check)
-  ui.py, ui.html              `expense-ui` command: local review dashboard
+  ui.py, ui.html              `expense-ui` command: dashboard (live run + review)
 eval/expected.csv             hand-labelled expected category and decision for all 40 claims
 tests/                        unit tests: rules, error handling, UI, eval (no network needed)
 .github/workflows/ci.yml      CI: tests + eval of the committed results.csv on every push
