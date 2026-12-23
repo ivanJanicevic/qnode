@@ -7,7 +7,7 @@ import re
 from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Callable, Protocol
 
 from .llm import FatalApiError
 from .models import Claim, Extraction, Result
@@ -20,6 +20,14 @@ RESULT_COLUMNS = ["id", "category", "amount_eur", "decision", "reasoning"]
 
 class Extractor(Protocol):
     def extract(self, claim: Claim, pdf: bytes) -> Extraction: ...
+
+
+# Optional progress hook, e.g. for the dashboard: called as on_event("claim_decided", claim_id=3, ...).
+EventHandler = Callable[..., Any]
+
+
+def no_events(name: str, **data: Any) -> None:
+    pass
 
 
 def load_claims(path: Path) -> list[Claim]:
@@ -37,32 +45,45 @@ def load_claims(path: Path) -> list[Claim]:
         ]
 
 
-def run(claims: list[Claim], documents_dir: Path, extractor: Extractor, policy: Policy) -> list[Result]:
+def run(
+    claims: list[Claim],
+    documents_dir: Path,
+    extractor: Extractor,
+    policy: Policy,
+    on_event: EventHandler = no_events,
+) -> list[Result]:
     extractions: dict[int, Extraction] = {}
     file_hashes: dict[int, str] = {}
     results: dict[int, Result] = {}
 
     for index, claim in enumerate(claims, start=1):
         log.info("[%d/%d] claim %d: %s", index, len(claims), claim.id, claim.document)
+        on_event("claim_started", claim_id=claim.id, index=index, total=len(claims))
         # Only the file name is used, so a value in the CSV cannot point outside the documents folder.
         path = documents_dir / Path(claim.document).name
         if not path.is_file():
             results[claim.id] = failed(claim, f"document {claim.document} not found")
+            on_event("claim_extracted", claim_id=claim.id, ok=False, cached=False)
             continue
         pdf = path.read_bytes()
         file_hashes[claim.id] = hashlib.sha256(pdf).hexdigest()
         try:
             extractions[claim.id] = extractor.extract(claim, pdf)
+            on_event("claim_extracted", claim_id=claim.id, ok=True, cached=getattr(extractor, "last_from_cache", False))
         except FatalApiError:
             raise
         except Exception as exc:  # one bad document must not stop the whole run
             log.error("  extraction failed: %s", exc)
             results[claim.id] = failed(claim, str(exc))
+            on_event("claim_extracted", claim_id=claim.id, ok=False, cached=False)
 
     duplicates = find_duplicates(extractions, file_hashes)
+    on_event("duplicates_found", duplicates=duplicates)
     for claim in claims:
         if claim.id in extractions:
             results[claim.id] = decide(claim, extractions[claim.id], duplicates.get(claim.id, []), policy)
+    for claim in claims:
+        on_event("claim_decided", claim_id=claim.id, decision=results[claim.id].decision)
     return [results[claim.id] for claim in claims]
 
 

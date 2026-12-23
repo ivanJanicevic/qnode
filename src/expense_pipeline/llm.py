@@ -85,6 +85,7 @@ class GeminiExtractor:
         self.max_attempts = max_attempts
         self.cache_dir = cache_dir
         self.daily_quota_exhausted = False
+        self.last_from_cache = False  # whether the last extract() was answered from the cache (for progress)
 
     def extract(self, claim: Claim, pdf: bytes) -> Extraction:
         prompt = (
@@ -99,6 +100,7 @@ class GeminiExtractor:
             "\0".join([PROMPT_VERSION, self.model, self.system_instruction, prompt]).encode() + pdf
         ).hexdigest()
         cached = self._read_cache(key)
+        self.last_from_cache = cached is not None
         if cached:
             return cached
 
